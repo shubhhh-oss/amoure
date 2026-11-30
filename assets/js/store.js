@@ -625,6 +625,9 @@
     initReveals();
   });
 
+  // Saving in the product manager (same browser) reloads open shop pages with the new candles.
+  try { new BroadcastChannel("amoure").onmessage = (e) => { if (e.data === "products-saved") location.reload(); }; } catch (_) {}
+
   window.Amoure = {
     CFG, PRODUCTS, Cart, Auth, money, byId, esc, icon, productImage, productCard,
     announce, initReveals, reduceMotion, EASE, renderDock, renderHeader, loopVideo, maxQty, stockNote,

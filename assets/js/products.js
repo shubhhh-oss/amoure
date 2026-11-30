@@ -148,6 +148,27 @@ window.AMOURE_PRODUCTS = [
     "imagePosition": "44% 55%",
     "color": "#2A1A08",
     "inStock": true
+  },
+  {
+    "id": "bellu",
+    "name": "bellu",
+    "meaning": "djcxnjc",
+    "descriptor": "cdsnajc",
+    "mood": "gifting",
+    "price": 1999,
+    "size": "200 g",
+    "burnTime": "40 hours",
+    "notes": {
+      "top": "",
+      "heart": "",
+      "base": ""
+    },
+    "description": "dcncajdcjnjs",
+    "image": "assets/images/candles/bellu.jpg?v=261130103844",
+    "imagePosition": "81% 38%",
+    "color": "#717171",
+    "stock": 23,
+    "inStock": true
   }
 ];
 
