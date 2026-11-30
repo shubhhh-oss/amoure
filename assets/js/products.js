@@ -150,12 +150,12 @@ window.AMOURE_PRODUCTS = [
     "inStock": true
   },
   {
-    "id": "bellu",
-    "name": "bellu",
-    "meaning": "djcxnjc",
-    "descriptor": "cdsnajc",
+    "id": "premium-product",
+    "name": "Premium product",
+    "meaning": "fhkjewf",
+    "descriptor": "neajkffc",
     "mood": "gifting",
-    "price": 1999,
+    "price": 499,
     "size": "200 g",
     "burnTime": "40 hours",
     "notes": {
@@ -163,11 +163,10 @@ window.AMOURE_PRODUCTS = [
       "heart": "",
       "base": ""
     },
-    "description": "dcncajdcjnjs",
-    "image": "assets/images/candles/bellu.jpg?v=261130103844",
-    "imagePosition": "81% 38%",
-    "color": "#717171",
-    "stock": 23,
+    "description": "cd scd",
+    "image": "assets/images/candles/premium-product.jpg?v=261130105829",
+    "imagePosition": "66% 58%",
+    "color": "#7c7c80",
     "inStock": true
   }
 ];
