@@ -131,11 +131,11 @@ window.AMOURE_PRODUCTS = [
   },
   {
     "id": "bella",
-    "name": "bella",
+    "name": "Bella",
     "meaning": "billu",
-    "descriptor": "billu",
-    "mood": "gifting",
-    "price": 999,
+    "descriptor": "a small cat",
+    "mood": "calm",
+    "price": 19999,
     "size": "200 g",
     "burnTime": "40 hours",
     "notes": {
@@ -144,29 +144,9 @@ window.AMOURE_PRODUCTS = [
       "base": ""
     },
     "description": "",
-    "image": "assets/images/candles/bella.jpg?v=261126192649",
-    "imagePosition": "44% 55%",
-    "color": "#2A1A08",
-    "inStock": true
-  },
-  {
-    "id": "premium-product",
-    "name": "Premium product",
-    "meaning": "fhkjewf",
-    "descriptor": "neajkffc",
-    "mood": "gifting",
-    "price": 499,
-    "size": "200 g",
-    "burnTime": "40 hours",
-    "notes": {
-      "top": "",
-      "heart": "",
-      "base": ""
-    },
-    "description": "cd scd",
-    "image": "assets/images/candles/premium-product.jpg?v=261130105829",
-    "imagePosition": "66% 58%",
-    "color": "#7c7c80",
+    "image": "assets/images/candles/bella.jpg?v=261130110630",
+    "imagePosition": "50% 50%",
+    "color": "#89684f",
     "inStock": true
   }
 ];
