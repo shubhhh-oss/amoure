@@ -128,7 +128,7 @@
       ? `<a href="account.html">My account</a>`
       : `<a href="signin.html">Sign in</a><a href="signup.html">Sign up</a>`;
 
-    el.className = "site-header" + (page === "home" ? "" : " is-solid");
+    el.className = "site-header" + (page === "home" ? " on-dark" : " is-solid");
     el.innerHTML = `
       <div class="nav wrap">
         <a class="logo" href="index.html" aria-label="AMOURÉ home">AMOURÉ</a>
@@ -162,11 +162,17 @@
     });
     menu.addEventListener("click", (e) => { if (e.target.closest("a")) btn.click(); });
 
-    // solid glass once you leave the top (home only); tuck away while scrolling down, return on the way up
+    // home: light-on-dark while over the candle, then cream glass once the page proper begins.
+    // Every page: tuck away while scrolling down, return on the way up
+    const hero = page === "home" && document.querySelector(".hero");
     let lastY = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
-      if (page === "home") el.classList.toggle("is-solid", y > 24);
+      if (hero) {
+        const dive = Math.max(0, hero.offsetHeight - window.innerHeight);
+        el.classList.toggle("on-dark", y < dive * 0.72);
+        el.classList.toggle("is-solid", y > dive + 24);
+      } else if (page === "home") el.classList.toggle("is-solid", y > 24);
       if (Math.abs(y - lastY) > 6) {
         el.classList.toggle("is-tucked", y > lastY && y > window.innerHeight * 0.6);
         lastY = y;

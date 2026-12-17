@@ -26,45 +26,57 @@
     setTimeout(endIntro, 5000);
   } else if (intro) endIntro();
 
-  // ---------- hero video ----------
+  // ---------- hero: the living candle ----------
   const hero = document.querySelector(".hero");
-  const outVid = hero.querySelector("[data-hero-out]");
-  const loop = window.Amoure.loopVideo([...hero.querySelectorAll("[data-hero-loop]")], CFG.heroVideo, { poster: CFG.heroPoster || "" });
-  const playLoop = () => loop.play();
-  const pauseLoop = () => loop.pause();
-  const firstVid = loop.front();
-  if (reduceMotion) firstVid.removeAttribute("autoplay"); else playLoop();
-  firstVid.addEventListener("playing", () => hero.classList.add("is-playing"), { once: true });
+  const stage = hero.querySelector(".hero-stage");
+  const heroUI = hero.querySelector(".hero-ui");
+  const heroAfter = hero.querySelector(".hero-after");
+  const words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+  const countEl = hero.querySelector("[data-count]");
+  if (countEl) countEl.textContent = words[PRODUCTS.length] || String(PRODUCTS.length);
 
-  // Optional blow-out clip (CFG.heroOutVideo): plays once when you scroll down, loop returns on the way up.
-  let heroOut = false;
-  if (CFG.heroOutVideo && !reduceMotion) {
-    outVid.src = CFG.heroOutVideo;
-    outVid.preload = "auto";
-    window.addEventListener("scroll", () => {
-      const p = window.scrollY / Math.max(1, hero.offsetHeight);
-      if (!heroOut && p > 0.12) {
-        heroOut = true; outVid.currentTime = 0; outVid.play().catch(() => {});
-        hero.classList.add("is-out");
-      } else if (heroOut && p < 0.04) {
-        heroOut = false; hero.classList.remove("is-out"); playLoop();
-      }
-    }, { passive: true });
-  }
-  // Save battery: pause the loop while the hero is off screen.
-  if ("IntersectionObserver" in window && !reduceMotion) {
-    new IntersectionObserver(([e]) => { if (e.isIntersecting && !heroOut) playLoop(); else pauseLoop(); }).observe(hero);
-  }
+  const flame = window.AmoureFlame ? window.AmoureFlame.mount(hero.querySelector(".hero-gl"), { still: reduceMotion }) : null;
+  if (!flame) document.documentElement.classList.add("no-gl");
+  if (reduceMotion) document.documentElement.classList.add("still-hero");
 
-  // ---------- hero facts rail (from config, so it stays true) ----------
-  const facts = document.querySelector("[data-hero-facts]");
-  if (facts) {
-    facts.innerHTML = [
-      ["Hand-poured", "Scented for slow evenings"],
-      ["Free delivery", `On orders over ${money(CFG.freeShippingOver)}`],
-      ["A note in the box", "Written by you, for them"]
-    ].map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join("");
+  // Fit the candle into the space between the top line and the headline, whatever the screen
+  function fitCandle() {
+    if (!flame) return;
+    const H = stage.clientHeight, W = stage.clientWidth;
+    const meta = hero.querySelector(".hero-meta").getBoundingClientRect();
+    const copy = hero.querySelector(".hero-copy").getBoundingClientRect();
+    const top0 = stage.getBoundingClientRect().top;
+    const topLimit = 0.5 - (meta.bottom - top0 + H * 0.05) / H;   // flame tip stays below the top line
+    const bottom = 0.5 - (copy.top - top0 - H * 0.025) / H;        // candle foot stays above the headline
+    let scale = (topLimit - bottom) / 1.12;
+    scale = Math.max(0.16, Math.min(scale, 0.5, (W * 0.62) / (0.6 * H)));
+    flame.setLayout({ x: 0, y: bottom + 0.74 * scale, scale });
   }
+  fitCandle();
+  window.addEventListener("resize", fitCandle);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCandle);
+  window.addEventListener("load", fitCandle);
+
+  // Scroll dives into the flame: the words step back, the light swells, and the screen turns to daylight
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  function onHeroScroll() {
+    const dive = Math.max(1, hero.offsetHeight - window.innerHeight);
+    const p = clamp01(window.scrollY / dive);
+    if (flame && !reduceMotion) flame.setProgress(p);
+    const out = clamp01(p / 0.22);
+    heroUI.style.opacity = String(1 - out);
+    heroUI.style.transform = `translate3d(0, ${(-out * 60).toFixed(1)}px, 0) scale(${(1 - out * 0.04).toFixed(4)})`;
+    heroUI.style.filter = out > 0.01 ? `blur(${(out * 8).toFixed(2)}px)` : "";
+    heroUI.style.visibility = out >= 1 ? "hidden" : "";
+    const inn = reduceMotion ? 0 : clamp01((p - 0.8) / 0.16);
+    heroAfter.style.opacity = String(inn);
+    heroAfter.style.transform = `translate3d(0, ${((1 - inn) * 40).toFixed(1)}px, 0)`;
+  }
+  onHeroScroll();
+  window.addEventListener("scroll", onHeroScroll, { passive: true });
+  window.addEventListener("resize", onHeroScroll);
+  // a tap or click near the flame is a little breath on it
+  stage.addEventListener("pointerdown", (e) => { if (flame && !e.target.closest("a, button")) flame.puff(0.8); });
 
   // ---------- how ordering works (all from config, so it stays true) ----------
   const promise = document.querySelector("[data-promise]");
@@ -332,44 +344,15 @@
     return;
   }
 
-  // ---------- hero entrance: the candle warms up, then the words rise out of the dark ----------
+  // ---------- hero entrance: the room warms up, then the words rise out of the dark ----------
   window.__heroIn = true;
   const t0 = hasIntro ? 2.1 : 0.15;
   gsap.timeline({ delay: t0, onComplete: () => document.documentElement.classList.remove("js-scenes") })
-    .fromTo(".hero-media", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 2.8, ease: "power3.out" }, 0)
-    .fromTo(".hero-glow", { opacity: 0 }, { opacity: 1, duration: 2.4, ease: "power2.out" }, 0.3)
-    .fromTo(".hero-eyebrow", { opacity: 0 }, { opacity: 1, duration: 1, ease: EASE }, 0.35)
-    .fromTo(".hero-rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.inOut" }, 0.35)
-    .fromTo(".hero-title .hero-line-in", { y: 0, yPercent: 110, rotate: 2.5 }, { y: 0, yPercent: 0, rotate: 0, duration: 1.6, ease: "expo.out", stagger: 0.14 }, 0.5)
-    .fromTo(".hero-sub, .hero-actions", { opacity: 0, y: 18, filter: "blur(6px)" },
-      { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.3, ease: EASE, stagger: 0.12, clearProps: "filter" }, 1.05)
-    .fromTo(".hero-foot", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 1.2, ease: EASE }, 1.4);
-
-  // as you scroll away, the candle eases closer, the words lift and soften, and the room darkens
-  gsap.timeline({ scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.6 } })
-    .fromTo(".hero-video", { scale: 1 }, { scale: 1.14, ease: "none" }, 0)
-    .to(".hero-scrim", { opacity: 1, ease: "none" }, 0)
-    .to(".hero-content", { yPercent: -18, opacity: 0, filter: "blur(4px)", ease: "none", duration: 0.6 }, 0)
-    .to(".hero-foot", { opacity: 0, ease: "none", duration: 0.25 }, 0);
-
-  // desktop: the flame drifts gently against the pointer, giving the scene depth
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    const media = document.querySelector(".hero-media");
-    const glow = document.querySelector(".hero-glow");
-    const mx = gsap.quickTo(media, "x", { duration: 1.6, ease: "power3.out" });
-    const my = gsap.quickTo(media, "y", { duration: 1.6, ease: "power3.out" });
-    // the glow's own CSS breathing owns its transform, so it drifts with the separate `translate` property
-    const g = { x: 0, y: 0 };
-    const paint = () => { glow.style.translate = `${g.x.toFixed(1)}px ${g.y.toFixed(1)}px`; };
-    const gx = gsap.quickTo(g, "x", { duration: 2.2, ease: "power3.out", onUpdate: paint });
-    const gy = gsap.quickTo(g, "y", { duration: 2.2, ease: "power3.out", onUpdate: paint });
-    hero.addEventListener("pointermove", (e) => {
-      const r = hero.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5;
-      mx(nx * -18); my(ny * -12); gx(nx * 30); gy(ny * 20);
-    });
-    hero.addEventListener("pointerleave", () => { mx(0); my(0); gx(0); gy(0); });
-  }
+    .fromTo(".hero-gl, .hero-still", { opacity: 0 }, { opacity: 1, duration: 2.2, ease: "power2.out" }, 0)
+    .add(() => flame && flame.puff(0.5), 0.4)
+    .fromTo(".hero-meta", { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 1.2, ease: EASE }, 0.5)
+    .fromTo(".hero-title .hl-in", { y: 0, yPercent: 110, rotate: 2 }, { y: 0, yPercent: 0, rotate: 0, duration: 1.7, ease: "expo.out", stagger: 0.13 }, 0.6)
+    .fromTo(".hero-row", { opacity: 0, y: 16, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.3, ease: EASE, clearProps: "filter" }, 1.15);
 
   const track = document.querySelector(".marquee-track");
   if (track) {
