@@ -162,11 +162,18 @@
     });
     menu.addEventListener("click", (e) => { if (e.target.closest("a")) btn.click(); });
 
-    if (page === "home") {
-      const onScroll = () => el.classList.toggle("is-solid", window.scrollY > 24);
-      onScroll();
-      window.addEventListener("scroll", onScroll, { passive: true });
-    }
+    // solid glass once you leave the top (home only); tuck away while scrolling down, return on the way up
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (page === "home") el.classList.toggle("is-solid", y > 24);
+      if (Math.abs(y - lastY) > 6) {
+        el.classList.toggle("is-tucked", y > lastY && y > window.innerHeight * 0.6);
+        lastY = y;
+      }
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
   }
 
   // ---------- footer ----------
@@ -489,7 +496,8 @@
   let lenis = null;
   function initSmoothScroll() {
     if (reduceMotion || !window.Lenis) return;
-    lenis = new window.Lenis({ lerp: 0.09, wheelMultiplier: 0.9 });
+    // a touch more glide than before, without feeling floaty
+    lenis = new window.Lenis({ lerp: 0.075, wheelMultiplier: 0.95, touchMultiplier: 1.2 });
     if (gsap && window.ScrollTrigger) {
       lenis.on("scroll", window.ScrollTrigger.update);
       gsap.ticker.add((time) => lenis.raf(time * 1000));

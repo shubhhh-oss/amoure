@@ -56,6 +56,16 @@
     new IntersectionObserver(([e]) => { if (e.isIntersecting && !heroOut) playLoop(); else pauseLoop(); }).observe(hero);
   }
 
+  // ---------- hero facts rail (from config, so it stays true) ----------
+  const facts = document.querySelector("[data-hero-facts]");
+  if (facts) {
+    facts.innerHTML = [
+      ["Hand-poured", "Scented for slow evenings"],
+      ["Free delivery", `On orders over ${money(CFG.freeShippingOver)}`],
+      ["A note in the box", "Written by you, for them"]
+    ].map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join("");
+  }
+
   // ---------- how ordering works (all from config, so it stays true) ----------
   const promise = document.querySelector("[data-promise]");
   if (promise) {
@@ -318,16 +328,48 @@
   // ---------- scroll scenes ----------
   if (!gsap || !ST || reduceMotion) {
     document.documentElement.classList.add("no-scenes");
+    document.documentElement.classList.remove("js-scenes");
     return;
   }
 
-  gsap.from(".hero [data-hero-part]", { opacity: 0, y: 14, duration: 1.2, ease: EASE, stagger: 0.1, delay: hasIntro ? 2.5 : 0.3 });
-  gsap.from(".hero-media", { opacity: 0, scale: 1.04, duration: 2.2, ease: "power2.out", delay: hasIntro ? 2 : 0 });
-  // as you scroll away, the candle eases closer and the room darkens
-  gsap.timeline({ scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } })
-    .to(".hero-media", { scale: 1.12, ease: "none" }, 0)
+  // ---------- hero entrance: the candle warms up, then the words rise out of the dark ----------
+  window.__heroIn = true;
+  const t0 = hasIntro ? 2.1 : 0.15;
+  gsap.timeline({ delay: t0, onComplete: () => document.documentElement.classList.remove("js-scenes") })
+    .fromTo(".hero-media", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 2.8, ease: "power3.out" }, 0)
+    .fromTo(".hero-glow", { opacity: 0 }, { opacity: 1, duration: 2.4, ease: "power2.out" }, 0.3)
+    .fromTo(".hero-eyebrow", { opacity: 0 }, { opacity: 1, duration: 1, ease: EASE }, 0.35)
+    .fromTo(".hero-rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.inOut" }, 0.35)
+    .fromTo(".hero-title .hero-line-in", { y: 0, yPercent: 110, rotate: 2.5 }, { y: 0, yPercent: 0, rotate: 0, duration: 1.6, ease: "expo.out", stagger: 0.14 }, 0.5)
+    .fromTo(".hero-sub, .hero-actions", { opacity: 0, y: 18, filter: "blur(6px)" },
+      { opacity: 1, y: 0, filter: "blur(0px)", duration: 1.3, ease: EASE, stagger: 0.12, clearProps: "filter" }, 1.05)
+    .fromTo(".hero-foot", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 1.2, ease: EASE }, 1.4);
+
+  // as you scroll away, the candle eases closer, the words lift and soften, and the room darkens
+  gsap.timeline({ scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: 0.6 } })
+    .fromTo(".hero-video", { scale: 1 }, { scale: 1.14, ease: "none" }, 0)
     .to(".hero-scrim", { opacity: 1, ease: "none" }, 0)
-    .to(".hero-content", { opacity: 0, y: -50, ease: "none", duration: 0.6 }, 0);
+    .to(".hero-content", { yPercent: -18, opacity: 0, filter: "blur(4px)", ease: "none", duration: 0.6 }, 0)
+    .to(".hero-foot", { opacity: 0, ease: "none", duration: 0.25 }, 0);
+
+  // desktop: the flame drifts gently against the pointer, giving the scene depth
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    const media = document.querySelector(".hero-media");
+    const glow = document.querySelector(".hero-glow");
+    const mx = gsap.quickTo(media, "x", { duration: 1.6, ease: "power3.out" });
+    const my = gsap.quickTo(media, "y", { duration: 1.6, ease: "power3.out" });
+    // the glow's own CSS breathing owns its transform, so it drifts with the separate `translate` property
+    const g = { x: 0, y: 0 };
+    const paint = () => { glow.style.translate = `${g.x.toFixed(1)}px ${g.y.toFixed(1)}px`; };
+    const gx = gsap.quickTo(g, "x", { duration: 2.2, ease: "power3.out", onUpdate: paint });
+    const gy = gsap.quickTo(g, "y", { duration: 2.2, ease: "power3.out", onUpdate: paint });
+    hero.addEventListener("pointermove", (e) => {
+      const r = hero.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5;
+      mx(nx * -18); my(ny * -12); gx(nx * 30); gy(ny * 20);
+    });
+    hero.addEventListener("pointerleave", () => { mx(0); my(0); gx(0); gy(0); });
+  }
 
   const track = document.querySelector(".marquee-track");
   if (track) {
